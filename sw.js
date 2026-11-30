@@ -1,8 +1,9 @@
-const CACHE_NAME = "floodrisk-philly-v9";
+const CACHE_NAME = "floodrisk-philly-v10";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./styles.css",
+  "./zones.js",
   "./app.js",
   "./manifest.webmanifest",
   "./favicon.svg",

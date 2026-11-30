@@ -1,0 +1,8 @@
+{
+  "name": "floodrisk-philly",
+  "private": true,
+  "scripts": {
+    "test": "node --check app.js && node --check zones.js && node --test tests/zones.test.js",
+    "test:e2e": "python3 tests/e2e.py"
+  }
+}

@@ -1,0 +1,23 @@
+name: tests
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax and zone logic
+        run: |
+          node --check app.js && node --check zones.js && node --check sw.js
+          node --test tests/zones.test.js
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Browser tests (all outside services mocked)
+        run: |
+          pip install playwright
+          python -m playwright install --with-deps chromium
+          python tests/e2e.py
