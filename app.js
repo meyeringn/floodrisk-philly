@@ -8,9 +8,6 @@
     maxLng: -74.955
   };
 
-  const PHILLY_GEOCODER =
-    "https://citygeo-geocoder-pub.databridge.phila.gov/arcgis/rest/services/Geocoders/Address_Locator/GeocodeServer/findAddressCandidates";
-
   const FEMA_LAYER_URL =
     "https://hazards.fema.gov/gis/nfhl/rest/services/public/NFHL/MapServer/28/query";
 
@@ -29,7 +26,7 @@
       addressLabel: "Philadelphia street address",
       addressHelp: "Use a full street address for the most precise result. Apartment numbers are ignored.",
       searchButton: "Check risk",
-      privacy: "Privacy: Your search is sent to Philadelphia's public geocoder and FEMA to check the mapped flood zone. FloodRisk Philly does not save it.",
+      privacy: "Privacy: Your search is sent to the U.S. Census Bureau's public geocoder, FEMA and the National Weather Service to check the mapped flood zone and alerts. FloodRisk Philly does not save it.",
       resultsEyebrow: "Your result",
       resultsTitle: "Flood information for this location",
       femaKicker: "Official FEMA map",
@@ -105,7 +102,7 @@
       addressLabel: "Dirección en Filadelfia",
       addressHelp: "Usa una dirección completa para obtener el resultado más preciso. Se ignoran los números de apartamento.",
       searchButton: "Consultar riesgo",
-      privacy: "Privacidad: Tu búsqueda se envía al geocodificador público de Filadelfia y a FEMA para consultar la zona. FloodRisk Philly no la guarda.",
+      privacy: "Privacidad: Tu búsqueda se envía al geocodificador público de la Oficina del Censo de EE. UU., a FEMA y al Servicio Meteorológico Nacional para consultar la zona y las alertas. FloodRisk Philly no la guarda.",
       resultsEyebrow: "Tu resultado",
       resultsTitle: "Información sobre inundaciones para esta ubicación",
       femaKicker: "Mapa oficial de FEMA",
@@ -214,6 +211,11 @@
       level: "unknown",
       en: ["Risk not determined", "FEMA has not completed a detailed flood analysis for this area.", "No mapped determination is not the same as no flood risk."],
       es: ["Riesgo no determinado", "FEMA no ha completado un análisis detallado para esta zona.", "La falta de una determinación no significa que no exista riesgo."]
+    },
+    UNAVAILABLE: {
+      level: "unknown",
+      en: ["Flood zone not available right now", "FEMA's flood map service didn't respond, so this tool can't tell you this address's mapped flood zone.", "Don't assume lower risk. Try again later, or open FEMA's official map below."],
+      es: ["Zona de inundación no disponible ahora", "El servicio de mapas de FEMA no respondió, así que esta herramienta no puede indicar la zona de esta dirección.", "No supongas que el riesgo es menor. Inténtalo más tarde o abre el mapa oficial de FEMA."]
     },
     NONE: {
       level: "lower",
@@ -370,7 +372,7 @@
     zone: "NONE",
     address: "",
     zip: "",
-    matchScore: 0
+    matchCount: 0
   };
 
   const el = (id) => document.getElementById(id);
@@ -625,6 +627,16 @@
       .trim();
   }
 
+  // The U.S. Census geocoder returns matches but no confidence score, so say where
+  // the match came from instead of showing an invented percentage.
+  function matchText(count) {
+    const n = Number(count) || 1;
+    if (state.lang === "en") {
+      return n > 1 ? `U.S. Census geocoder (closest of ${n} matches; check the address above)` : "U.S. Census geocoder";
+    }
+    return n > 1 ? `Geocodificador del Censo de EE. UU. (la más cercana de ${n}; revisa la dirección)` : "Geocodificador del Censo de EE. UU.";
+  }
+
   function isInPhiladelphia(lat, lng) {
     return (
       lat >= PHILLY_BOUNDS.minLat &&
@@ -665,7 +677,7 @@ return {
 address: best.matchedAddress || address,
 lat: Number(best.coordinates.y),
 lng: Number(best.coordinates.x),
-score: 95,
+matches: matches.length,
 zip: String(best.addressComponents?.zip || "").trim(),
 addressType: "StreetAddress"
 };
@@ -788,16 +800,8 @@ addressType: "StreetAddress"
     const data = await response.json();
     if (data.error) throw new Error("fema");
 
-    const feature = data.features?.[0];
-    if (!feature) return "NONE";
-
-    const attrs = feature.attributes || {};
-    const raw = String(attrs.FLD_ZONE || "").toUpperCase().trim();
-    const subtype = String(attrs.ZONE_SUBTY || "").toUpperCase();
-
-    if (raw === "X" && /0\.2|500|MODERATE/.test(subtype)) return "X500";
-    if (zoneInfo[raw]) return raw;
-    return raw || "NONE";
+    // A boundary point can touch several FEMA polygons: report the most hazardous.
+    return window.FloodZones.pickHighest(data.features || []);
   }
 
 
@@ -895,7 +899,7 @@ addressType: "StreetAddress"
 
     try {
       const place = await geocodeAddress(`${address}, Philadelphia, PA`);
-      if (!place || place.score < 70) {
+      if (!place) {
         setStatus(t("noMatch"), "error");
         return;
       }
@@ -910,11 +914,11 @@ addressType: "StreetAddress"
       state.lat = place.lat;
       state.lng = place.lng;
       updateBrowserUrl();
-      state.matchScore = place.score;
+      state.matchCount = place.matches;
       document.title = `${place.address} | FloodRisk Philly`;
       el("matched-address").textContent = place.address;
       el("zip-code").textContent = place.zip || (state.lang === "en" ? "Not returned" : "No disponible");
-      el("match-score").textContent = `${Math.round(place.score)}%`;
+      el("match-score").textContent = matchText(place.matches);
       renderMap(place.lat, place.lng, place.address);
       buildFemaLink(place.lat, place.lng);
       loadWeatherAlerts(place.lat, place.lng);
@@ -925,9 +929,9 @@ addressType: "StreetAddress"
         saveLastResult(place);
         setStatus(t("found"), "success");
       } catch {
-        state.zone = "NONE";
+        // Never show or save "no flood zone" when FEMA simply didn't answer.
+        state.zone = "UNAVAILABLE";
         renderZone(state.zone);
-        saveLastResult(place);
         setStatus(t("femaUnavailable"), "error");
       }
 
@@ -1036,7 +1040,7 @@ addressType: "StreetAddress"
       address: state.address,
       zone: state.zone,
       zip: state.zip,
-      matchScore: state.matchScore,
+      matchCount: state.matchCount,
       lat: place.lat,
       lng: place.lng,
       savedAt: new Date().toISOString()
@@ -1099,7 +1103,7 @@ addressType: "StreetAddress"
     state.address = saved.address || "";
     state.zone = saved.zone || "NONE";
     state.zip = saved.zip || "";
-    state.matchScore = Number(saved.matchScore || 0);
+    state.matchCount = Number(saved.matchCount || 1);
     state.lat = Number(saved.lat);
     state.lng = Number(saved.lng);
 
@@ -1107,9 +1111,7 @@ addressType: "StreetAddress"
     el("matched-address").textContent = state.address;
     el("zip-code").textContent =
       state.zip || (state.lang === "en" ? "Not returned" : "No disponible");
-    el("match-score").textContent = state.matchScore
-      ? `${Math.round(state.matchScore)}%`
-      : "—";
+    el("match-score").textContent = matchText(state.matchCount);
 
     renderZone(state.zone);
     if (Number.isFinite(saved.lat) && Number.isFinite(saved.lng)) {

@@ -18,7 +18,7 @@ FloodRisk Philly is a free, open-source civic-tech tool for Philadelphia renters
 - Disability-aware checklist
 - Shareable results, interactive map, English and Spanish
 - Installable Progressive Web App and offline saved-result fallback
-- No account, analytics, or project server
+- No account or project server; anonymous page-view counts with GoatCounter (no cookies, and never your address)
 
 ## Report behavior
 
@@ -47,3 +47,21 @@ Searches are sent directly to Philadelphia’s public geocoder, FEMA, and the Na
 ## License
 
 MIT
+
+## Safety rules for flood zones
+
+- **Boundaries:** when an address touches more than one FEMA flood zone, the tool reports the most hazardous one.
+- **Unrecognized codes:** a FEMA zone code the tool doesn't recognize is never shown as lower risk. Special Flood Hazard Area codes such as `A99` or `AR` count as high risk, and anything else counts as "not determined."
+- **FEMA outages:** if FEMA's service doesn't answer, the tool says the flood zone is **not available** and doesn't save that result. It never falls back to "no flood zone."
+
+This logic lives in `zones.js`.
+
+## Testing
+
+```bash
+npm test               # syntax checks + zone logic (node --test)
+python3 tests/e2e.py   # browser tests; needs: pip install playwright && python -m playwright install chromium
+```
+
+The browser tests serve the site locally and mock the Census geocoder, FEMA and the National Weather Service, so they never depend on those services being up. Both run on every push and pull request (`.github/workflows/tests.yml`).
+
