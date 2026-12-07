@@ -2,7 +2,11 @@
 
 FloodRisk Philly is a free, open-source civic-tech tool for Philadelphia renters. It combines FEMA flood-zone information, current National Weather Service alert context, and a disability-aware preparedness plan.
 
+**Live tool:** https://meyeringn.github.io/floodrisk-philly/
+
 **Data last verified:** November 2026
+
+Built for renters first, and for Disabled renters especially: the plan asks about elevators and stairs, powered medical equipment, and medication, and the landlord questions include what the accessible evacuation plan is if the elevator loses power.
 
 ## Version 9
 
