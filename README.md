@@ -1,5 +1,7 @@
 # FloodRisk Philly
 
+[![Share card for FloodRisk Philly, reading: Is my address in a flood zone, and what should a renter do about it?](og-image.png)](https://meyeringn.github.io/floodrisk-philly/)
+
 FloodRisk Philly is a free, open-source civic-tech tool for Philadelphia renters. It combines FEMA flood-zone information, current National Weather Service alert context, and a disability-aware preparedness plan.
 
 **Live tool:** https://meyeringn.github.io/floodrisk-philly/
