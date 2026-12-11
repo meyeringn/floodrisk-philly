@@ -1,5 +1,7 @@
 # FloodRisk Philly
 
+[![Tests](https://github.com/meyeringn/floodrisk-philly/actions/workflows/tests.yml/badge.svg)](https://github.com/meyeringn/floodrisk-philly/actions/workflows/tests.yml) [![Accessibility check](https://github.com/meyeringn/floodrisk-philly/actions/workflows/accessibility.yml/badge.svg)](https://github.com/meyeringn/floodrisk-philly/actions/workflows/accessibility.yml) [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/meyeringn/floodrisk-philly/badge)](https://scorecard.dev/viewer/?uri=github.com/meyeringn/floodrisk-philly) [![License](https://img.shields.io/github/license/meyeringn/floodrisk-philly)](LICENSE) [![Latest release](https://img.shields.io/github/v/release/meyeringn/floodrisk-philly?label=release)](https://github.com/meyeringn/floodrisk-philly/releases/latest)
+
 [![Share card for FloodRisk Philly, reading: Is my address in a flood zone, and what should a renter do about it?](og-image.png)](https://meyeringn.github.io/floodrisk-philly/)
 
 FloodRisk Philly is a free, open-source civic-tech tool for Philadelphia renters. It combines FEMA flood-zone information, current National Weather Service alert context, and a disability-aware preparedness plan.
