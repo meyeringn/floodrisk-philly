@@ -23,4 +23,5 @@ jobs:
         run: |
           pip install playwright
           python -m playwright install --with-deps chromium
+          npm install --no-save --no-package-lock --no-audit --no-fund leaflet@1.9.4
           python tests/e2e.py

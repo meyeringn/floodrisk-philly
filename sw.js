@@ -1,4 +1,4 @@
-const CACHE_NAME = "floodrisk-philly-v10";
+const CACHE_NAME = "floodrisk-philly-v11";
 const APP_SHELL = [
   "./",
   "./index.html",
